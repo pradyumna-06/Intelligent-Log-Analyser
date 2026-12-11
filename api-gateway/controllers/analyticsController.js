@@ -2,6 +2,7 @@ const Redis = require('ioredis');
 const { Client } = require('@elastic/elasticsearch');
 const config = require('@shared/config');
 const memoryStore = require('../memoryStore');
+const esAvailability = require('../utils/esAvailability');
 const { getErrorGroups: getEsErrorGroups, generateErrorFingerprint } = require('../../correlation-engine');
 
 const redis = new Redis(config.redis.url, {
@@ -15,8 +16,8 @@ redis.on('error', () => {});
 const esClient = new Client({
   node: config.elasticsearch.node,
   auth: config.elasticsearch.auth,
-  requestTimeout: 2000,
-  maxRetries: 1
+  requestTimeout: 400,
+  maxRetries: 0
 });
 
 /**
@@ -41,10 +42,15 @@ async function getOverviewAnalytics(req, res) {
     }
 
     let totalLogsAllTime = 0;
-    try {
-      const countRes = await esClient.count({ index: config.elasticsearch.index });
-      totalLogsAllTime = countRes.count || 0;
-    } catch (e) {}
+    if (esAvailability.shouldTryEs()) {
+      try {
+        const countRes = await esClient.count({ index: config.elasticsearch.index });
+        totalLogsAllTime = countRes.count || 0;
+        esAvailability.markEsUp();
+      } catch (e) {
+        esAvailability.markEsDown();
+      }
+    }
 
     const memLogsCount = memoryStore.searchLogs({ size: 1 }).total;
     if (memLogsCount > totalLogsAllTime) {
@@ -120,40 +126,45 @@ async function getOverviewAnalytics(req, res) {
  * GET /api/analytics/traffic
  */
 async function getTrafficAnalytics(req, res) {
-  try {
-    const timeWindow = req.query.window || '1h';
-    const esResponse = await esClient.search({
-      index: config.elasticsearch.index,
-      size: 0,
-      body: {
-        query: { range: { timestamp: { gte: `now-${timeWindow}` } } },
-        aggs: {
-          traffic_over_time: {
-            date_histogram: { field: 'timestamp', fixed_interval: '1m' },
-            aggs: {
-              by_service: { terms: { field: 'service' } },
-              error_count: { filter: { range: { statusCode: { gte: 400 } } } }
+  if (esAvailability.shouldTryEs()) {
+    try {
+      const timeWindow = req.query.window || '1h';
+      const esResponse = await esClient.search({
+        index: config.elasticsearch.index,
+        size: 0,
+        body: {
+          query: { range: { timestamp: { gte: `now-${timeWindow}` } } },
+          aggs: {
+            traffic_over_time: {
+              date_histogram: { field: 'timestamp', fixed_interval: '1m' },
+              aggs: {
+                by_service: { terms: { field: 'service' } },
+                error_count: { filter: { range: { statusCode: { gte: 400 } } } }
+              }
             }
           }
         }
-      }
-    });
-
-    const buckets = esResponse.aggregations?.traffic_over_time?.buckets || [];
-    if (buckets.length > 0) {
-      const timeSeries = buckets.map(b => {
-        const item = {
-          time: new Date(b.key_as_string || b.key).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          timestamp: b.key_as_string || b.key,
-          totalRequests: b.doc_count,
-          errors: b.error_count?.doc_count || 0
-        };
-        b.by_service?.buckets?.forEach(sb => { item[sb.key] = sb.doc_count; });
-        return item;
       });
-      return res.json({ dataSource: 'elasticsearch', timeSeries });
+      esAvailability.markEsUp();
+
+      const buckets = esResponse.aggregations?.traffic_over_time?.buckets || [];
+      if (buckets.length > 0) {
+        const timeSeries = buckets.map(b => {
+          const item = {
+            time: new Date(b.key_as_string || b.key).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            timestamp: b.key_as_string || b.key,
+            totalRequests: b.doc_count,
+            errors: b.error_count?.doc_count || 0
+          };
+          b.by_service?.buckets?.forEach(sb => { item[sb.key] = sb.doc_count; });
+          return item;
+        });
+        return res.json({ dataSource: 'elasticsearch', timeSeries });
+      }
+    } catch (err) {
+      esAvailability.markEsDown();
     }
-  } catch (err) {}
+  }
 
   const timeSeries = memoryStore.getTrafficTimeSeries();
   res.json({ dataSource: 'memoryStore', timeSeries });
@@ -164,36 +175,41 @@ async function getTrafficAnalytics(req, res) {
  * GET /api/analytics/latency
  */
 async function getLatencyAnalytics(req, res) {
-  try {
-    const esResponse = await esClient.search({
-      index: config.elasticsearch.index,
-      size: 0,
-      body: {
-        query: { range: { timestamp: { gte: 'now-1h' } } },
-        aggs: {
-          latency_over_time: {
-            date_histogram: { field: 'timestamp', fixed_interval: '2m' },
-            aggs: {
-              latency_stats: { percentiles: { field: 'durationMs', percents: [50, 95, 99] } },
-              avg_latency: { avg: { field: 'durationMs' } }
+  if (esAvailability.shouldTryEs()) {
+    try {
+      const esResponse = await esClient.search({
+        index: config.elasticsearch.index,
+        size: 0,
+        body: {
+          query: { range: { timestamp: { gte: 'now-1h' } } },
+          aggs: {
+            latency_over_time: {
+              date_histogram: { field: 'timestamp', fixed_interval: '2m' },
+              aggs: {
+                latency_stats: { percentiles: { field: 'durationMs', percents: [50, 95, 99] } },
+                avg_latency: { avg: { field: 'durationMs' } }
+              }
             }
           }
         }
-      }
-    });
+      });
+      esAvailability.markEsUp();
 
-    const buckets = esResponse.aggregations?.latency_over_time?.buckets || [];
-    if (buckets.length > 0) {
-      const latencySeries = buckets.map(b => ({
-        time: new Date(b.key_as_string || b.key).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        avg: Math.round(b.avg_latency?.value || 0),
-        p50: Math.round(b.latency_stats?.values?.['50.0'] || 0),
-        p95: Math.round(b.latency_stats?.values?.['95.0'] || 0),
-        p99: Math.round(b.latency_stats?.values?.['99.0'] || 0)
-      }));
-      return res.json({ dataSource: 'elasticsearch', latencySeries });
+      const buckets = esResponse.aggregations?.latency_over_time?.buckets || [];
+      if (buckets.length > 0) {
+        const latencySeries = buckets.map(b => ({
+          time: new Date(b.key_as_string || b.key).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          avg: Math.round(b.avg_latency?.value || 0),
+          p50: Math.round(b.latency_stats?.values?.['50.0'] || 0),
+          p95: Math.round(b.latency_stats?.values?.['95.0'] || 0),
+          p99: Math.round(b.latency_stats?.values?.['99.0'] || 0)
+        }));
+        return res.json({ dataSource: 'elasticsearch', latencySeries });
+      }
+    } catch (err) {
+      esAvailability.markEsDown();
     }
-  } catch (err) {}
+  }
 
   const latencySeries = memoryStore.getLatencyTimeSeries();
   res.json({ dataSource: 'memoryStore', latencySeries });
@@ -208,22 +224,27 @@ async function getErrorAnalytics(req, res) {
     let esGroups = [];
     let esQueried = false;
 
-    try {
-      const rawEs = await getEsErrorGroups();
-      esQueried = true;
-      esGroups = (rawEs || []).map(g => {
-        const fingerprint = generateErrorFingerprint(g.service, g.errorType, g.sampleMessage);
-        return {
-          ...g,
-          fingerprint,
-          category: (g.errorType || '').toLowerCase().includes('timeout') ? 'TIMEOUT'
-            : ((g.statusCode === 409) ? 'RESOURCE_CONFLICT'
-              : ((g.statusCode === 502 || g.statusCode === 503) ? 'DEPENDENCY_FAILURE' : 'APPLICATION_ERROR')),
-          severity: g.statusCode >= 500 ? 'CRITICAL' : 'HIGH',
-          source: 'elasticsearch'
-        };
-      });
-    } catch (e) {}
+    if (esAvailability.shouldTryEs()) {
+      try {
+        const rawEs = await getEsErrorGroups();
+        esQueried = true;
+        esAvailability.markEsUp();
+        esGroups = (rawEs || []).map(g => {
+          const fingerprint = generateErrorFingerprint(g.service, g.errorType, g.sampleMessage);
+          return {
+            ...g,
+            fingerprint,
+            category: (g.errorType || '').toLowerCase().includes('timeout') ? 'TIMEOUT'
+              : ((g.statusCode === 409) ? 'RESOURCE_CONFLICT'
+                : ((g.statusCode === 502 || g.statusCode === 503) ? 'DEPENDENCY_FAILURE' : 'APPLICATION_ERROR')),
+            severity: g.statusCode >= 500 ? 'CRITICAL' : 'HIGH',
+            source: 'elasticsearch'
+          };
+        });
+      } catch (e) {
+        esAvailability.markEsDown();
+      }
+    }
 
     const memGroups = memoryStore.getErrorGroups();
 

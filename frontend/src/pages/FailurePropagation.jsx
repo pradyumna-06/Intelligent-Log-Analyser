@@ -132,8 +132,8 @@ export default function FailurePropagation() {
   return (
     <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#0B0F19]">
       <Header
-        title="Failure Propagation Analysis"
-        subtitle="Service dependency graph and root-cause causality tracking"
+        title="Propagation DAG"
+        subtitle="Service dependency & root cause"
         onRefresh={loadData}
         isRefreshing={loading}
       />

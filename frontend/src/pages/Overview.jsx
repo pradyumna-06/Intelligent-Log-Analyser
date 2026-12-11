@@ -123,7 +123,7 @@ export default function Overview() {
     <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#0B0F19]">
       <Header
         title="Overview"
-        subtitle="Real-time telemetry, adaptive anomaly detection & service health"
+        subtitle="Live telemetry & health"
         onRefresh={loadData}
         isRefreshing={loading}
       />

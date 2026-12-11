@@ -21,6 +21,7 @@ const { baselineManager } = require('../../anomaly-engine/adaptiveBaseline');
 const { multiSignalDetector } = require('../../anomaly-engine/multiSignalDetector');
 const { createAIProvider } = require('./providers');
 const config = require('@shared/config');
+const esAvailability = require('../utils/esAvailability');
 
 const esClient = new Client({
   node: config.elasticsearch.node,
@@ -123,29 +124,33 @@ class InvestigationOrchestrator {
     let esAvailable = false;
     let esLogs = [];
 
-    try {
-      const esRes = await esClient.search({
-        index: config.elasticsearch.index,
-        size: maxLogs * 2,
-        body: {
-          query: {
-            bool: {
-              must: [{ range: { timestamp: { gte: startTime, lte: endTime } } }],
-              should: [
-                { term: { service: anomaly.service } },
-                { term: { level: 'ERROR' } },
-                { range: { statusCode: { gte: 400 } } }
-              ],
-              minimum_should_match: 1
-            }
-          },
-          sort: [{ timestamp: { order: 'desc' } }]
-        }
-      });
-      esAvailable = true;
-      esLogs = (esRes.hits?.hits || []).map(h => ({ _id: h._id, ...h._source }));
-    } catch (e) {
-      esAvailable = false;
+    if (esAvailability.shouldTryEs()) {
+      try {
+        const esRes = await esClient.search({
+          index: config.elasticsearch.index,
+          size: maxLogs * 2,
+          body: {
+            query: {
+              bool: {
+                must: [{ range: { timestamp: { gte: startTime, lte: endTime } } }],
+                should: [
+                  { term: { service: anomaly.service } },
+                  { term: { level: 'ERROR' } },
+                  { range: { statusCode: { gte: 400 } } }
+                ],
+                minimum_should_match: 1
+              }
+            },
+            sort: [{ timestamp: { order: 'desc' } }]
+          }
+        });
+        esAvailable = true;
+        esAvailability.markEsUp();
+        esLogs = (esRes.hits?.hits || []).map(h => ({ _id: h._id, ...h._source }));
+      } catch (e) {
+        esAvailable = false;
+        esAvailability.markEsDown();
+      }
     }
 
     // MemoryStore time-windowed query fallback / merge

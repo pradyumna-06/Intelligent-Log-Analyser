@@ -1,12 +1,13 @@
 const { Client } = require('@elastic/elasticsearch');
 const config = require('@shared/config');
 const memoryStore = require('../memoryStore');
+const esAvailability = require('../utils/esAvailability');
 
 const esClient = new Client({
   node: config.elasticsearch.node,
   auth: config.elasticsearch.auth,
-  requestTimeout: 2000,
-  maxRetries: 1
+  requestTimeout: 400,
+  maxRetries: 0
 });
 
 /**
@@ -35,8 +36,9 @@ async function getTraceDetails(req, res) {
     const memTrace = memoryStore.getTraceDetails(traceId);
 
     // 2. Also query Elasticsearch for complete indexed log spans across services
-    try {
-      const esResponse = await esClient.search({
+    if (esAvailability.shouldTryEs()) {
+      try {
+        const esResponse = await esClient.search({
         index: config.elasticsearch.index,
         size: 100,
         body: {
@@ -119,7 +121,11 @@ async function getTraceDetails(req, res) {
           spans
         });
       }
-    } catch (esErr) {}
+      esAvailability.markEsUp();
+    } catch (esErr) {
+      esAvailability.markEsDown();
+    }
+    }
 
     if (memTrace) {
       return res.json(memTrace);

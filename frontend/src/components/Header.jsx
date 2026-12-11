@@ -81,11 +81,11 @@ export default function Header({ title, subtitle, onRefresh, isRefreshing }) {
 
   return (
     <>
-      <header className="h-16 pro-header-glass px-6 flex items-center justify-between gap-4 z-20 sticky top-0 shrink-0">
-        <div className="min-w-0">
-          <h2 className="text-base font-bold text-white tracking-tight truncate">{title}</h2>
+      <header className="h-14 pro-header-glass px-5 flex items-center justify-between gap-4 z-20 sticky top-0 shrink-0">
+        <div className="min-w-0 flex items-baseline gap-2.5">
+          <h2 className="text-sm font-bold text-white tracking-tight truncate">{title}</h2>
           {subtitle && (
-            <p className="text-xs text-slate-400 truncate">{subtitle}</p>
+            <span className="hidden md:inline text-[11px] text-slate-400 truncate">{subtitle}</span>
           )}
         </div>
 

@@ -9,6 +9,7 @@ const otelSpansMap = new Map();
 const correlationMap = new Map();
 const anomalies = [];
 const minuteBuckets = new Map();
+const errorGroupsMap = new Map();
 const serviceStats = {
   'login-service': { requests: 0, errors: 0, latencies: [] },
   'order-service': { requests: 0, errors: 0, latencies: [] },
@@ -85,6 +86,35 @@ function addLog(log) {
   if (isErr) {
     bucket.errors++;
     bucket[`${doc.service}_errors`] = (bucket[`${doc.service}_errors`] || 0) + 1;
+
+    const errorType = doc.errorType || `HTTP_${doc.statusCode || 500}`;
+    const fingerprint = generateErrorFingerprint(doc.service, errorType, doc.message);
+    if (!errorGroupsMap.has(fingerprint)) {
+      const severity = (doc.statusCode >= 500 || doc.level === 'FATAL') ? 'CRITICAL' : (doc.statusCode >= 400 ? 'HIGH' : 'MEDIUM');
+      errorGroupsMap.set(fingerprint, {
+        id: `err-${Buffer.from(fingerprint).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 12)}`,
+        fingerprint,
+        service: doc.service,
+        errorType,
+        category: classifyErrorCategory(errorType, doc.statusCode),
+        severity,
+        count: 0,
+        firstSeen: doc.timestamp,
+        lastSeen: doc.timestamp,
+        sampleMessage: doc.message,
+        stackTrace: doc.stackTrace || null,
+        statusCode: doc.statusCode || 500,
+        recentLogIds: [],
+        source: 'memoryStore'
+      });
+    }
+    const eg = errorGroupsMap.get(fingerprint);
+    eg.count++;
+    if (new Date(doc.timestamp) < new Date(eg.firstSeen)) eg.firstSeen = doc.timestamp;
+    if (new Date(doc.timestamp) > new Date(eg.lastSeen)) eg.lastSeen = doc.timestamp;
+    if (!eg.sampleMessage && doc.message) eg.sampleMessage = doc.message;
+    if (!eg.stackTrace && doc.stackTrace) eg.stackTrace = doc.stackTrace;
+    if (doc._id && eg.recentLogIds.length < 5) eg.recentLogIds.push(doc._id);
   }
   bucket[doc.service] = (bucket[doc.service] || 0) + 1;
   if (typeof doc.durationMs === 'number' && doc.durationMs > 0) {
@@ -468,42 +498,7 @@ function classifyErrorCategory(errorType = '', statusCode = 500) {
 }
 
 function getErrorGroups() {
-  const map = new Map();
-
-  logs.filter(l => l.statusCode >= 400 || l.level === 'ERROR' || l.level === 'FATAL').forEach(l => {
-    const errorType = l.errorType || `HTTP_${l.statusCode || 500}`;
-    const fingerprint = generateErrorFingerprint(l.service, errorType, l.message);
-
-    if (!map.has(fingerprint)) {
-      const severity = (l.statusCode >= 500 || l.level === 'FATAL') ? 'CRITICAL' : (l.statusCode >= 400 ? 'HIGH' : 'MEDIUM');
-      map.set(fingerprint, {
-        id: `err-${Buffer.from(fingerprint).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 12)}`,
-        fingerprint,
-        service: l.service,
-        errorType,
-        category: classifyErrorCategory(errorType, l.statusCode),
-        severity,
-        count: 0,
-        firstSeen: l.timestamp,
-        lastSeen: l.timestamp,
-        sampleMessage: l.message,
-        stackTrace: l.stackTrace || null,
-        statusCode: l.statusCode || 500,
-        recentLogIds: [],
-        source: 'memoryStore'
-      });
-    }
-
-    const item = map.get(fingerprint);
-    item.count++;
-    if (new Date(l.timestamp) < new Date(item.firstSeen)) item.firstSeen = l.timestamp;
-    if (new Date(l.timestamp) > new Date(item.lastSeen)) item.lastSeen = l.timestamp;
-    if (!item.sampleMessage && l.message) item.sampleMessage = l.message;
-    if (!item.stackTrace && l.stackTrace) item.stackTrace = l.stackTrace;
-    if (l._id && item.recentLogIds.length < 5) item.recentLogIds.push(l._id);
-  });
-
-  return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  return Array.from(errorGroupsMap.values()).sort((a, b) => b.count - a.count);
 }
 
 module.exports = {

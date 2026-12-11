@@ -97,7 +97,7 @@ export default function TraceExplorer() {
     <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#0B0F19]">
       <Header
         title="Trace Explorer"
-        subtitle="Distributed request propagation waterfall and cross-service span visualization"
+        subtitle="Distributed span waterfall"
         onRefresh={() => loadTrace(queryInput)}
         isRefreshing={loading}
       />

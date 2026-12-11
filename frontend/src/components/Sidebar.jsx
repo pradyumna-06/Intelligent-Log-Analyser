@@ -47,15 +47,15 @@ const NAV_GROUPS = [
 
 export default function Sidebar() {
   return (
-    <aside className="w-60 bg-[#0D1322] border-r border-slate-800/80 flex flex-col h-screen select-none shrink-0 z-30">
+    <aside className="w-56 bg-[#0D1322] border-r border-slate-800/80 flex flex-col h-screen select-none shrink-0 z-30">
       {/* Brand */}
-      <div className="h-16 flex items-center px-5 border-b border-slate-800/80 gap-3">
-        <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-sm">
+      <div className="h-14 flex items-center px-4 border-b border-slate-800/80 gap-2.5">
+        <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-xs">
           Ω
         </div>
         <div>
-          <h1 className="text-sm font-bold tracking-tight text-white">Log Intelligence</h1>
-          <p className="text-[11px] text-slate-400">Observability</p>
+          <h1 className="text-sm font-bold tracking-tight text-white leading-tight">Log Intelligence</h1>
+          <p className="text-[10px] text-slate-400">Observability</p>
         </div>
       </div>
 
@@ -91,12 +91,12 @@ export default function Sidebar() {
       </nav>
 
       {/* Clean Status Footer */}
-      <div className="px-4 py-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+      <div className="px-4 py-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
         <span className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-          System Ready
+          Live
         </span>
-        <span className="font-mono text-slate-500">API :5000</span>
+        <span className="font-mono text-emerald-400/80 text-[10px]">AI Ready</span>
       </div>
     </aside>
   );

@@ -161,8 +161,8 @@ export default function Settings() {
   return (
     <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#0B0F19]">
       <Header
-        title="Simulation & System Configuration"
-        subtitle="Controlled traffic injection, multi-service failure scenarios, and statistical thresholds"
+        title="Simulator & Settings"
+        subtitle="Traffic injection & thresholds"
       />
 
       <div className="p-6 space-y-6 max-w-7xl mx-auto w-full">

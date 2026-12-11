@@ -58,7 +58,7 @@ export default function Anomalies() {
     <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#0B0F19]">
       <Header
         title="Anomalies"
-        subtitle="Adaptive Z-Score and multi-signal composite incident detections"
+        subtitle="Z-Score & multi-signal detections"
         onRefresh={loadAnomalies}
         isRefreshing={loading}
       />

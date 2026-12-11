@@ -231,8 +231,8 @@ output.kafka:
   return (
     <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#0B0F19]">
       <Header
-        title="Real Project Setup & Integration Guide"
-        subtitle="Connect any external application, microservice, or server to the Enterprise Observability Platform"
+        title="Setup Guide"
+        subtitle="Connect external services"
       />
 
       <div className="p-6 space-y-8 max-w-7xl mx-auto w-full">

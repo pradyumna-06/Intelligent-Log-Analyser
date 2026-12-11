@@ -100,7 +100,7 @@ export default function LogExplorer() {
     <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#0B0F19]">
       <Header
         title="Log Explorer"
-        subtitle="Search, filter, and inspect structured telemetry ingested into Elasticsearch"
+        subtitle="Structured log search"
         onRefresh={loadLogs}
         isRefreshing={loading}
       />

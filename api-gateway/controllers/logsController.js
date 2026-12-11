@@ -1,12 +1,13 @@
 const { Client } = require('@elastic/elasticsearch');
 const config = require('@shared/config');
 const memoryStore = require('../memoryStore');
+const esAvailability = require('../utils/esAvailability');
 
 const esClient = new Client({
   node: config.elasticsearch.node,
   auth: config.elasticsearch.auth,
-  requestTimeout: 2000,
-  maxRetries: 1
+  requestTimeout: 400,
+  maxRetries: 0
 });
 
 /**
@@ -60,31 +61,35 @@ async function searchLogs(req, res) {
 
     const query = mustClauses.length > 0 ? { bool: { must: mustClauses } } : { match_all: {} };
 
-    const esResponse = await esClient.search({
-      index: config.elasticsearch.index,
-      from: parseInt(from, 10),
-      size: parseInt(size, 10),
-      body: {
-        query,
-        sort: [{ timestamp: { order: 'desc' } }]
-      }
-    });
-
-    const total = typeof esResponse.hits.total === 'object' ? esResponse.hits.total.value : esResponse.hits.total;
-    const logs = esResponse.hits.hits.map(hit => ({
-      _id: hit._id,
-      ...hit._source
-    }));
-
-    if (logs.length > 0) {
-      return res.json({
-        total,
+    if (esAvailability.shouldTryEs()) {
+      const esResponse = await esClient.search({
+        index: config.elasticsearch.index,
         from: parseInt(from, 10),
         size: parseInt(size, 10),
-        logs
+        body: {
+          query,
+          sort: [{ timestamp: { order: 'desc' } }]
+        }
       });
+      esAvailability.markEsUp();
+
+      const total = typeof esResponse.hits.total === 'object' ? esResponse.hits.total.value : esResponse.hits.total;
+      const logs = esResponse.hits.hits.map(hit => ({
+        _id: hit._id,
+        ...hit._source
+      }));
+
+      if (logs.length > 0) {
+        return res.json({
+          total,
+          from: parseInt(from, 10),
+          size: parseInt(size, 10),
+          logs
+        });
+      }
     }
   } catch (err) {
+    esAvailability.markEsDown();
     // Fallback to memoryStore
   }
 

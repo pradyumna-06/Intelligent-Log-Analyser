@@ -58,7 +58,7 @@ export default function Services() {
     <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#0B0F19]">
       <Header
         title="Services"
-        subtitle="Real-time service metrics, latency percentiles, and adaptive baselines"
+        subtitle="Health, latency & baselines"
         onRefresh={loadServices}
         isRefreshing={loading}
       />

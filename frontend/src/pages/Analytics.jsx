@@ -51,8 +51,8 @@ export default function Analytics() {
   return (
     <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#0B0F19]">
       <Header
-        title="Deep Telemetry Analytics"
-        subtitle="Historical multi-dimensional aggregations, latency percentiles, and traffic distributions"
+        title="Analytics"
+        subtitle="Latency & traffic trends"
         onRefresh={loadAnalytics}
         isRefreshing={loading}
       />

@@ -36,8 +36,8 @@ export default function ErrorIntelligence() {
   return (
     <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#0B0F19]">
       <Header
-        title="Error Intelligence & Clustering"
-        subtitle="Grouped error fingerprints, occurrence frequencies, and exception taxonomy"
+        title="Error Signatures"
+        subtitle="Grouped error fingerprints"
         onRefresh={loadErrors}
         isRefreshing={loading}
       />

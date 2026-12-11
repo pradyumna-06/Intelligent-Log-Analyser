@@ -116,8 +116,8 @@ export default function Alerts() {
   return (
     <div className="flex-1 flex flex-col h-screen overflow-y-auto bg-[#0B0F19]">
       <Header
-        title="Alerting & Webhook Engine"
-        subtitle="Manage statistical alert rules, active incidents, and automated webhook dispatchers"
+        title="Alerts & Webhooks"
+        subtitle="Rules, incidents & webhooks"
         onRefresh={loadData}
         isRefreshing={loading}
       />
