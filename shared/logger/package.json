@@ -1,0 +1,11 @@
+{
+  "name": "@shared/logger",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "@shared/config": "*",
+    "@shared/correlation": "*",
+    "@shared/schemas": "*",
+    "kafkajs": "^2.2.4"
+  }
+}

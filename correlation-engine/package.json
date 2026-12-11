@@ -1,0 +1,10 @@
+{
+  "name": "correlation-engine",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "@elastic/elasticsearch": "^8.13.0",
+    "@shared/config": "*",
+    "ioredis": "^5.4.1"
+  }
+}

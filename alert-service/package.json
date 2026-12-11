@@ -1,0 +1,13 @@
+{
+  "name": "alert-service",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "@shared/config": "*",
+    "axios": "^1.7.9",
+    "ioredis": "^5.4.1",
+    "kafkajs": "^2.2.4",
+    "mongoose": "^8.3.1",
+    "uuid": "^9.0.1"
+  }
+}

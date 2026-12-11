@@ -1,0 +1,9 @@
+{
+  "name": "@shared/correlation",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "@shared/otel": "*",
+    "uuid": "^9.0.1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "anomaly-engine",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "@shared/config": "*",
+    "ioredis": "^5.4.1",
+    "kafkajs": "^2.2.4",
+    "uuid": "^9.0.1"
+  }
+}

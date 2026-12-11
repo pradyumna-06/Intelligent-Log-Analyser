@@ -1,0 +1,13 @@
+{
+  "name": "login-service",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "@shared/config": "*",
+    "@shared/correlation": "*",
+    "@shared/logger": "*",
+    "axios": "^1.7.9",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}

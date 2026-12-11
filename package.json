@@ -1,0 +1,41 @@
+{
+  "name": "enterprise-log-intelligence",
+  "version": "1.0.0",
+  "description": "Enterprise Log Intelligence & Observability Platform",
+  "private": true,
+  "workspaces": [
+    "shared/*",
+    "services/*",
+    "anomaly-engine",
+    "correlation-engine",
+    "alert-service",
+    "api-gateway",
+    "frontend"
+  ],
+  "scripts": {
+    "init:es": "node scripts/init-elasticsearch.js",
+    "start:gateway": "node api-gateway/server.js",
+    "start:collector": "node services/log-collector/index.js",
+    "start:anomaly": "node anomaly-engine/index.js",
+    "start:alert": "node alert-service/index.js",
+    "start:microservices": "node scripts/start-microservices.js",
+    "start:frontend": "npm --prefix frontend run dev",
+    "start:all": "powershell -ExecutionPolicy Bypass -File ./scripts/start-all.ps1",
+    "load:test": "node scripts/generate-load.js",
+    "test:enhancements": "node scripts/test-enhancements.js",
+    "test": "node scripts/test-enhancements.js && node scripts/test-pipeline.js"
+  },
+  "keywords": [
+    "observability",
+    "logging",
+    "kafka",
+    "kafka-streams",
+    "elasticsearch",
+    "redis",
+    "opentelemetry",
+    "z-score",
+    "anomaly-detection"
+  ],
+  "author": "Enterprise Observability Team",
+  "license": "ISC"
+}

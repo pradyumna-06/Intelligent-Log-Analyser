@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+services/*/node_modules/
+shared/*/node_modules/
+
+# Build & Compiled Outputs
+frontend/dist/
+kafka-streams/target/
+
+# Environment & Local Secrets (never commit real secrets)
+.env
+.env.local
+.env.*.local
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Logs, Archives & OS files
+*.log
+*.zip
+.DS_Store
+Thumbs.db
